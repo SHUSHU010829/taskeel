@@ -279,3 +279,10 @@ begin
   );
 end;
 $$ language plpgsql security definer;
+
+-- archive_branch 是 security definer（繞過 RLS）且 p_owner 由呼叫者傳入，
+-- 只能讓伺服器端（deploy-hook 的 service_role）呼叫。
+-- Postgres 預設把 EXECUTE 給 PUBLIC，必須明確收回；service_role 原本也是靠 PUBLIC，
+-- 所以要再單獨授權，否則 deploy-hook 會一起失效。
+revoke execute on function archive_branch(text, text, uuid) from public, anon, authenticated;
+grant  execute on function archive_branch(text, text, uuid) to service_role;
